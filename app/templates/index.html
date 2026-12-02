@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Lawyer Registration Form -->
+  <section class="bg-white rounded-lg shadow p-5 border border-slate-200 lg:col-span-1">
+    <h2 class="text-lg font-semibold text-blue-900 mb-4 border-b pb-2">Register Lawyer</h2>
+
+    <form
+      hx-post="/lawyers"
+      hx-target="#lawyer-table-container"
+      hx-swap="innerHTML"
+      hx-on::after-request="if(event.detail.successful) this.reset();"
+      class="space-y-3"
+    >
+      <div>
+        <label for="id" class="block text-xs font-medium text-slate-600 mb-1">Lawyer ID (Numeric) *</label>
+        <input type="number" id="id" name="id" min="1" required
+          class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+
+      <div>
+        <label for="name" class="block text-xs font-medium text-slate-600 mb-1">Full Name *</label>
+        <input type="text" id="name" name="name" required maxlength="200"
+          class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+
+      <div>
+        <label for="dob" class="block text-xs font-medium text-slate-600 mb-1">Date of Birth *</label>
+        <input type="date" id="dob" name="dob" required
+          class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+
+      <div>
+        <label for="address_1" class="block text-xs font-medium text-slate-600 mb-1">Address 1 *</label>
+        <input type="text" id="address_1" name="address_1" required maxlength="255"
+          class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+
+      <div>
+        <label for="address_2" class="block text-xs font-medium text-slate-600 mb-1">Address 2 (Optional)</label>
+        <input type="text" id="address_2" name="address_2" maxlength="255"
+          class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="city" class="block text-xs font-medium text-slate-600 mb-1">City *</label>
+          <input type="text" id="city" name="city" required maxlength="100"
+            class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="state" class="block text-xs font-medium text-slate-600 mb-1">State *</label>
+          <input type="text" id="state" name="state" required maxlength="100"
+            class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="mobile" class="block text-xs font-medium text-slate-600 mb-1">Mobile (10 digits) *</label>
+          <input type="text" id="mobile" name="mobile" required pattern="\d{10}" maxlength="10" placeholder="9876543210"
+            class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="married_status" class="block text-xs font-medium text-slate-600 mb-1">Married Status *</label>
+          <select id="married_status" name="married_status" required
+            class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit"
+        class="w-full bg-blue-900 hover:bg-blue-800 text-white font-medium py-2 px-4 rounded text-sm transition cursor-pointer">
+        Register Lawyer
+      </button>
+    </form>
+  </section>
+
+  <!-- Filters & Lawyer Table -->
+  <section class="bg-white rounded-lg shadow p-5 border border-slate-200 lg:col-span-2">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-4 border-b pb-4">
+      <form
+        id="filter-form"
+        hx-get="/lawyers"
+        hx-target="#lawyer-table-container"
+        hx-trigger="change, keyup delay:300ms from:#filter_id"
+        class="flex flex-wrap items-end gap-3"
+      >
+        <div>
+          <label for="filter_id" class="block text-xs font-medium text-slate-600 mb-1">Filter by ID</label>
+          <input type="number" id="filter_id" name="lawyer_id" value="{{ filter_id }}" min="1" placeholder="e.g. 101"
+            class="w-32 rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label for="filter_married" class="block text-xs font-medium text-slate-600 mb-1">Married Status</label>
+          <select id="filter_married" name="married_status"
+            class="rounded border border-slate-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="All" {% if filter_married == "All" %}selected{% endif %}>All</option>
+            <option value="Yes" {% if filter_married == "Yes" %}selected{% endif %}>Yes</option>
+            <option value="No" {% if filter_married == "No" %}selected{% endif %}>No</option>
+          </select>
+        </div>
+      </form>
+
+      <button
+        type="button"
+        onclick="exportFilteredPdf()"
+        class="bg-emerald-700 hover:bg-emerald-600 text-white font-medium py-1.5 px-4 rounded text-sm transition cursor-pointer"
+      >
+        Export PDF
+      </button>
+    </div>
+
+    <div id="lawyer-table-container">
+      {% include "partials/lawyer_table.html" %}
+    </div>
+  </section>
+</div>
+
+<script>
+  function exportFilteredPdf() {
+    const idVal = document.getElementById("filter_id").value.trim();
+    const marriedVal = document.getElementById("filter_married").value;
+    const params = new URLSearchParams();
+    if (idVal) params.set("lawyer_id", idVal);
+    if (marriedVal) params.set("married_status", marriedVal);
+    window.location.href = "/lawyers/export-pdf?" + params.toString();
+  }
+</script>
+{% endblock %}
