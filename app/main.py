@@ -29,14 +29,26 @@ app = FastAPI(title="Durg District Court Management System", lifespan=lifespan)
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 
-def _parse_optional_int(value: str | None) -> int | None:
+def _parse_id_filter(value: str | None) -> tuple[int | None, int | None]:
+    """Parse either a single ID ('01') or an ID range ('01-10') into (start, end)."""
     if value is None or not value.strip():
-        return None
+        return None, None
+    cleaned = value.strip()
+    if "-" in cleaned:
+        parts = cleaned.split("-", 1)
+        try:
+            start = int(parts[0].strip())
+            end = int(parts[1].strip())
+            if start > 0 and end > 0:
+                return (start, end) if start <= end else (end, start)
+        except ValueError:
+            return None, None
+        return None, None
     try:
-        parsed = int(value.strip())
-        return parsed if parsed > 0 else None
+        parsed = int(cleaned)
+        return (parsed, parsed) if parsed > 0 else (None, None)
     except ValueError:
-        return None
+        return None, None
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -46,8 +58,8 @@ def index(
     married_status: str = Query(default="All"),
     db: Session = Depends(get_db),
 ):
-    parsed_id = _parse_optional_int(lawyer_id)
-    lawyers = crud.list_lawyers(db, lawyer_id=parsed_id, married_status=married_status)
+    id_start, id_end = _parse_id_filter(lawyer_id)
+    lawyers = crud.list_lawyers(db, id_start=id_start, id_end=id_end, married_status=married_status)
     return templates.TemplateResponse(
         request,
         "index.html",
@@ -68,8 +80,8 @@ def list_lawyers_partial(
     married_status: str = Query(default="All"),
     db: Session = Depends(get_db),
 ):
-    parsed_id = _parse_optional_int(lawyer_id)
-    lawyers = crud.list_lawyers(db, lawyer_id=parsed_id, married_status=married_status)
+    id_start, id_end = _parse_id_filter(lawyer_id)
+    lawyers = crud.list_lawyers(db, id_start=id_start, id_end=id_end, married_status=married_status)
     return templates.TemplateResponse(
         request,
         "partials/lawyer_table.html",
@@ -161,12 +173,12 @@ def export_lawyers_pdf(
     married_status: str = Query(default="All"),
     db: Session = Depends(get_db),
 ):
-    parsed_id = _parse_optional_int(lawyer_id)
-    lawyers = crud.list_lawyers(db, lawyer_id=parsed_id, married_status=married_status)
+    id_start, id_end = _parse_id_filter(lawyer_id)
+    lawyers = crud.list_lawyers(db, id_start=id_start, id_end=id_end, married_status=married_status)
 
     parts = []
-    if parsed_id is not None:
-        parts.append(f"ID={parsed_id}")
+    if id_start is not None and id_end is not None:
+        parts.append(f"ID={id_start}" if id_start == id_end else f"ID={id_start}-{id_end}")
     if married_status in ("Yes", "No"):
         parts.append(f"Married={married_status}")
     summary = ", ".join(parts) if parts else "All Records"

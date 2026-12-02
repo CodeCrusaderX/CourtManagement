@@ -17,11 +17,15 @@ def get_lawyer(db: Session, lawyer_id: int) -> Lawyer | None:
 def list_lawyers(
     db: Session,
     lawyer_id: int | None = None,
+    id_start: int | None = None,
+    id_end: int | None = None,
     married_status: str | None = None,
 ) -> list[Lawyer]:
-    """Return lawyers ordered by ID, optionally filtered by ID and/or married status."""
+    """Return lawyers ordered by ID, optionally filtered by ID/range and/or married status."""
     stmt = select(Lawyer)
-    if lawyer_id is not None:
+    if id_start is not None and id_end is not None:
+        stmt = stmt.where(Lawyer.id >= id_start, Lawyer.id <= id_end)
+    elif lawyer_id is not None:
         stmt = stmt.where(Lawyer.id == lawyer_id)
     if married_status in ("Yes", "No"):
         stmt = stmt.where(Lawyer.married_status == married_status)

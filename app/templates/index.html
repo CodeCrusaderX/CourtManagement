@@ -26,9 +26,21 @@
       </div>
 
       <div>
-        <label for="dob" class="block text-xs font-medium text-slate-600 mb-1">Date of Birth *</label>
-        <input type="date" id="dob" name="dob" required
-          class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <label for="dob_display" class="block text-xs font-medium text-slate-600 mb-1">Date of Birth (DD-MM-YYYY) *</label>
+        <div class="relative flex items-center">
+          <input type="text" id="dob_display" inputmode="numeric" maxlength="10" placeholder="DD-MM-YYYY" required
+            pattern="\d{2}-\d{2}-\d{4}"
+            class="w-full rounded border border-slate-300 px-3 py-1.5 pr-9 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="hidden" id="dob" name="dob" required />
+          <input type="date" id="dob_picker" tabindex="-1" aria-hidden="true"
+            class="sr-only" />
+          <button type="button" id="dob_picker_btn" title="Open Calendar"
+            class="absolute right-2 text-slate-500 hover:text-blue-600 cursor-pointer p-0.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       <div>
@@ -51,8 +63,45 @@
         </div>
         <div>
           <label for="state" class="block text-xs font-medium text-slate-600 mb-1">State *</label>
-          <input type="text" id="state" name="state" required maxlength="100"
-            class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <select id="state" name="state" required
+            class="w-full rounded border border-slate-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="Chhattisgarh" selected>Chhattisgarh</option>
+            <option value="Andhra Pradesh">Andhra Pradesh</option>
+            <option value="Arunachal Pradesh">Arunachal Pradesh</option>
+            <option value="Assam">Assam</option>
+            <option value="Bihar">Bihar</option>
+            <option value="Goa">Goa</option>
+            <option value="Gujarat">Gujarat</option>
+            <option value="Haryana">Haryana</option>
+            <option value="Himachal Pradesh">Himachal Pradesh</option>
+            <option value="Jharkhand">Jharkhand</option>
+            <option value="Karnataka">Karnataka</option>
+            <option value="Kerala">Kerala</option>
+            <option value="Madhya Pradesh">Madhya Pradesh</option>
+            <option value="Maharashtra">Maharashtra</option>
+            <option value="Manipur">Manipur</option>
+            <option value="Meghalaya">Meghalaya</option>
+            <option value="Mizoram">Mizoram</option>
+            <option value="Nagaland">Nagaland</option>
+            <option value="Odisha">Odisha</option>
+            <option value="Punjab">Punjab</option>
+            <option value="Rajasthan">Rajasthan</option>
+            <option value="Sikkim">Sikkim</option>
+            <option value="Tamil Nadu">Tamil Nadu</option>
+            <option value="Telangana">Telangana</option>
+            <option value="Tripura">Tripura</option>
+            <option value="Uttar Pradesh">Uttar Pradesh</option>
+            <option value="Uttarakhand">Uttarakhand</option>
+            <option value="West Bengal">West Bengal</option>
+            <option value="Andaman and Nicobar Islands">Andaman and Nicobar Islands</option>
+            <option value="Chandigarh">Chandigarh</option>
+            <option value="Dadra and Nagar Haveli and Daman and Diu">Dadra and Nagar Haveli and Daman and Diu</option>
+            <option value="Delhi">Delhi</option>
+            <option value="Jammu and Kashmir">Jammu and Kashmir</option>
+            <option value="Ladakh">Ladakh</option>
+            <option value="Lakshadweep">Lakshadweep</option>
+            <option value="Puducherry">Puducherry</option>
+          </select>
         </div>
       </div>
 
@@ -90,9 +139,9 @@
         class="flex flex-wrap items-end gap-3"
       >
         <div>
-          <label for="filter_id" class="block text-xs font-medium text-slate-600 mb-1">Filter by ID</label>
-          <input type="number" id="filter_id" name="lawyer_id" value="{{ filter_id }}" min="1" placeholder="e.g. 101"
-            class="w-32 rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <label for="filter_id" class="block text-xs font-medium text-slate-600 mb-1">Filter by ID (Range or Single)</label>
+          <input type="text" id="filter_id" name="lawyer_id" value="{{ filter_id }}" placeholder="e.g. 01-10 or 01"
+            class="w-40 rounded border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
         <div>
@@ -122,6 +171,50 @@
 </div>
 
 <script>
+  (function () {
+    const dobDisplay = document.getElementById("dob_display");
+    const dobHidden = document.getElementById("dob");
+    const dobPicker = document.getElementById("dob_picker");
+    const dobPickerBtn = document.getElementById("dob_picker_btn");
+
+    dobDisplay.addEventListener("input", function () {
+      const digits = dobDisplay.value.replace(/\D/g, "").slice(0, 8);
+      let formatted = digits;
+      if (digits.length > 4) {
+        formatted = digits.slice(0, 2) + "-" + digits.slice(2, 4) + "-" + digits.slice(4);
+      } else if (digits.length > 2) {
+        formatted = digits.slice(0, 2) + "-" + digits.slice(2);
+      }
+      dobDisplay.value = formatted;
+
+      if (digits.length === 8) {
+        const iso = digits.slice(4, 8) + "-" + digits.slice(2, 4) + "-" + digits.slice(0, 2);
+        dobHidden.value = iso;
+        dobPicker.value = iso;
+      } else {
+        dobHidden.value = "";
+      }
+    });
+
+    dobPickerBtn.addEventListener("click", function () {
+      if (typeof dobPicker.showPicker === "function") {
+        dobPicker.showPicker();
+      } else {
+        dobPicker.click();
+      }
+    });
+
+    dobPicker.addEventListener("change", function () {
+      if (dobPicker.value) {
+        const parts = dobPicker.value.split("-");
+        if (parts.length === 3) {
+          dobDisplay.value = parts[2] + "-" + parts[1] + "-" + parts[0];
+          dobHidden.value = dobPicker.value;
+        }
+      }
+    });
+  })();
+
   function exportFilteredPdf() {
     const idVal = document.getElementById("filter_id").value.trim();
     const marriedVal = document.getElementById("filter_married").value;
